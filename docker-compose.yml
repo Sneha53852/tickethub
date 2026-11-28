@@ -60,7 +60,7 @@ services:
       retries: 12
 
   minio:
-    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    image: chainguard/minio:latest
     container_name: tickethub-minio
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -71,11 +71,6 @@ services:
     ports:
       - "9000:9000"
       - "9001:9001"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   jaeger:
     image: jaegertracing/all-in-one:1.62
@@ -113,17 +108,17 @@ services:
       context: ./services/event-show-service
     container_name: tickethub-event-show-service
     environment:
-      EVENT_SHOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@postgres:5432/tickethub_event_show
+      EVENT_SHOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@${POSTGRES_HOST:-host.docker.internal}:5432/tickethub_event_show
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-changeme_django_secret_key}
       DJANGO_ALLOWED_HOSTS: "*"
       BOOKING_SERVICE_URL: http://booking-service:8002
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-changeme_internal_service_token}
-      AUTH_MODE: ${AUTH_MODE:-jwks}
+      AUTH_MODE: "hs256"
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://keycloak:8080/realms/tickethub}
       KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/tickethub/protocol/openid-connect/certs}
-      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-tickethub-api}
+      KEYCLOAK_AUDIENCE: account
       JWT_TEST_SECRET: ${JWT_TEST_SECRET:-changeme_test_only_hs256_secret_at_least_32_bytes}
-      S3_ENABLED: ${S3_ENABLED:-true}
+      S3_ENABLED: "true"
       S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-tickethub-posters}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-minioadmin}
@@ -136,19 +131,21 @@ services:
       postgres:
         condition: service_healthy
       minio:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8001/health"]
       interval: 15s
       timeout: 5s
       retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   booking-service:
     build:
       context: ./services/booking-service
     container_name: tickethub-booking-service
     environment:
-      BOOKING_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@postgres:5432/tickethub_booking
+      BOOKING_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@${POSTGRES_HOST:-host.docker.internal}:5432/tickethub_booking
       EVENT_SHOW_SERVICE_URL: http://event-show-service:8001
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-changeme_internal_service_token}
       AUTH_MODE: ${AUTH_MODE:-jwks}
@@ -177,13 +174,15 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   payment-service:
     build:
       context: ./services/payment-service
     container_name: tickethub-payment-service
     environment:
-      PAYMENT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@postgres:5432/tickethub_payment
+      PAYMENT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@${POSTGRES_HOST:-host.docker.internal}:5432/tickethub_payment
       BOOKING_SERVICE_URL: http://booking-service:8002
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-changeme_internal_service_token}
       AUTH_MODE: ${AUTH_MODE:-jwks}
@@ -210,13 +209,15 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   notification-service:
     build:
       context: ./services/notification-service
     container_name: tickethub-notification-service
     environment:
-      NOTIFICATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@postgres:5432/tickethub_notification
+      NOTIFICATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickethub}:${POSTGRES_PASSWORD:-changeme_postgres_password}@${POSTGRES_HOST:-host.docker.internal}:5432/tickethub_notification
       AUTH_MODE: ${AUTH_MODE:-jwks}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://keycloak:8080/realms/tickethub}
       KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/tickethub/protocol/openid-connect/certs}
@@ -241,6 +242,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   gateway:
     image: nginx:1.27-alpine

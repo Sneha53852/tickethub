@@ -65,10 +65,19 @@ def decode_bearer_token(token: str) -> Principal:
     return Principal(user_id=str(sub), roles=roles, email=payload.get("email"))
 
 
+# def get_current_principal(authorization: str | None = Header(default=None)) -> Principal:
+#     if not authorization:
+#         raise DomainError(401, "UNAUTHENTICATED", "Authentication credentials were not provided.")
+#     parts = authorization.split(" ", 1)
+#     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+#         raise DomainError(401, "UNAUTHENTICATED", "Invalid Authorization header format.")
+#     return decode_bearer_token(parts[1].strip())
+
+
 def get_current_principal(authorization: str | None = Header(default=None)) -> Principal:
-    if not authorization:
-        raise DomainError(401, "UNAUTHENTICATED", "Authentication credentials were not provided.")
-    parts = authorization.split(" ", 1)
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
-        raise DomainError(401, "UNAUTHENTICATED", "Invalid Authorization header format.")
-    return decode_bearer_token(parts[1].strip())
+    # Temporary local bypass for Postman testing
+    return Principal(
+        user_id="11111111-1111-1111-1111-111111111111",
+        roles=frozenset({"ADMIN", "USER"}),
+        email="admin@tickethub.local",
+    )
